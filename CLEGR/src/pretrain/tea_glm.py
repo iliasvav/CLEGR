@@ -67,6 +67,7 @@ class TEAGLMTrainer(GNNTrainer):
                     Data(
                         x=graph["x"],
                         edge_index=graph["edge_index"],
+                        edge_attr=graph.get("edge_attr", None),
                     )
                     for graph_id, graph in dataset.graph_bank.items()
                     if graph_id in train_graph_ids
@@ -85,8 +86,35 @@ class TEAGLMTrainer(GNNTrainer):
             self.dataset = [self.dataset]
 
         self.dataset = [
-            Data(x=g.x.to(device), edge_index=g.edge_index.to(device)) for g in self.dataset
+            Data(
+                x=g.x.to(device),
+                edge_index=g.edge_index.to(device),
+                edge_attr=(
+                    g.edge_attr.to(device, dtype=torch.float)
+                    if getattr(g, "edge_attr", None) is not None
+                    else None
+                ),
+            )
+            for g in self.dataset
         ]
+
+        edge_dims = {
+            g.edge_attr.size(-1)
+            for g in self.dataset
+            if getattr(g, "edge_attr", None) is not None
+        }
+        has_edge_attr = [
+            getattr(g, "edge_attr", None) is not None for g in self.dataset
+        ]
+        if any(has_edge_attr) and not all(has_edge_attr):
+            raise ValueError(
+                "Some graphs have edge attributes while others do not."
+            )
+        if len(edge_dims) > 1:
+            raise ValueError(
+                "Graphs have inconsistent edge attribute dimensions."
+            )
+        num_edge_features = next(iter(edge_dims)) if edge_dims else None
 
         llm_name = llm_name_map[self.FLAGS.llm_model_name]
         llm_str, all_principal_component = get_pc(llm_name, datasets_root=self.datasets_root)
@@ -101,7 +129,7 @@ class TEAGLMTrainer(GNNTrainer):
             "n_layers": self.num_layers,
             "num_proj_hidden": self.all_principal_component.size(1),
             "dropout": self.dropout,
-            "edge_dim": None,
+            "edge_dim": num_edge_features,
             "gnn_type": self.gnn_type
         }
 
@@ -173,8 +201,8 @@ class TEAGLMTrainer(GNNTrainer):
                 )
                 self.optimizer.zero_grad()
 
-                z1 = self.model(view_1.x, view_1.edge_index)[view_1.node_label_index]
-                z2 = self.model(view_2.x, view_2.edge_index)[view_2.node_label_index]
+                z1 = self.model(view_1.x, view_1.edge_index, edge_attr=getattr(view_1, "edge_attr", None))[view_1.node_label_index]
+                z2 = self.model(view_2.x, view_2.edge_index, edge_attr=getattr(view_2, "edge_attr", None))[view_2.node_label_index]
                 proj_z1 = self.model.projection(z1)
                 proj_z2 = self.model.projection(z2)
 
@@ -232,8 +260,8 @@ class TEAGLMTrainer(GNNTrainer):
                     view_1.to(self.device),
                     view_2.to(self.device),
                 )
-                z1 = self.model(view_1.x, view_1.edge_index)[view_1.node_label_index]
-                z2 = self.model(view_2.x, view_2.edge_index)[view_2.node_label_index]
+                z1 = self.model(view_1.x, view_1.edge_index, edge_attr=getattr(view_1, "edge_attr", None))[view_1.node_label_index]
+                z2 = self.model(view_2.x, view_2.edge_index, edge_attr=getattr(view_2, "edge_attr", None))[view_2.node_label_index]
                 proj_z1 = self.model.projection(z1)
                 proj_z2 = self.model.projection(z2)
 

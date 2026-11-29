@@ -70,7 +70,7 @@ class TEA_GLM(BaseGLM):
         ).to(self.llm.device)
 
     def encode_graph(self, data):
-        x = self.gnn(data.x, data.edge_index, batch=data.batch)
+        x = self.gnn(data.x, data.edge_index, edge_attr=getattr(data, "edge_attr", None), batch=data.batch)
         if self.gnn.task_level == "graph_classification":
             expected_graphs = int(data.batch.max().item()) + 1
             assert x.size(0) == expected_graphs, (

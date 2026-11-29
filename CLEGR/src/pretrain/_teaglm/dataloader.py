@@ -131,7 +131,11 @@ class NodeNegativeLoader(NodeLoader):
         view_1.x[:, self.mask1] = 0
         view_2.x[:, self.mask2] = 0
 
-        view_1.edge_index, _ = dropout_edge(view_1.edge_index, self.drop_edge_1)
-        view_2.edge_index, _ = dropout_edge(view_2.edge_index, self.drop_edge_2)
+        view_1.edge_index, mask_1 = dropout_edge(view_1.edge_index, p=self.drop_edge_1)
+        view_2.edge_index, mask_2 = dropout_edge(view_2.edge_index, p=self.drop_edge_2)
+        if getattr(view_1, "edge_attr", None) is not None:
+            view_1.edge_attr = view_1.edge_attr[mask_1]
+        if getattr(view_2, "edge_attr", None) is not None:
+            view_2.edge_attr = view_2.edge_attr[mask_2]
 
         return data, view_1, view_2
