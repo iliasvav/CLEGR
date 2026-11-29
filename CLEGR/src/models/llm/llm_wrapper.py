@@ -14,7 +14,7 @@ except ImportError:
 
 IGNORE_INDEX = -100
 MAX_TXT_LEN = 16384
-MAX_NEW_TOKENS = 32
+MAX_NEW_TOKENS = 128
 PADDING_SIDE = 'left'
 class LLM(torch.nn.Module):
     r"""A wrapper around a Large Language Model (LLM) from HuggingFace.
@@ -273,7 +273,12 @@ class LLM(torch.nn.Module):
         label: BatchEncoding,
         eos_tokens: BatchEncoding,
     ) -> List[int]:
-        label_input_ids = label.input_ids[i][:MAX_NEW_TOKENS]
+        #label_input_ids = label.input_ids[i][:MAX_NEW_TOKENS]
+        label_input_ids = label.input_ids[i]
+        assert len(label_input_ids) <= MAX_NEW_TOKENS, (
+            f"Ground-truth answer requires {len(label_input_ids)} tokens, "
+            f"but the limit is {MAX_NEW_TOKENS}"
+        )
         label_input_ids = label_input_ids + eos_tokens.input_ids
         return label_input_ids
 

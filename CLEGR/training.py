@@ -865,9 +865,7 @@ def evaluate(
         else None
     )
 
-    max_tok_len = evaluator.max_class_toklen(
-        model.llm.tokenizer
-    )
+    max_tok_len = 128
 
     num_samples = (
         min(len(loader.dataset), FLAGS.max_samples)
