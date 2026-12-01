@@ -43,6 +43,22 @@ class SAGEConv(SAGEConv):
 
     def forward(self, x, edge_index, edge_attr=None, size=None):
 
+        edge_aware = any(
+            getattr(conv, "lin_edge", None) is not None for conv in self.convs
+        )
+        if edge_aware:
+            if edge_attr is None:
+                raise ValueError(
+                    "Edge attributes must be provided for edge-aware SAGEConv."
+                )
+            if edge_attr.ndim != 2:
+                raise ValueError(
+                    f"Edge attributes must be a 2D tensor, but got {edge_attr.shape}."
+                )
+            if edge_attr.size(0) != edge_index.size(1):
+                raise ValueError(
+                    "Number of edge attributes must match number of edges."
+                )
         if isinstance(x, Tensor):
             x = (x, x)
 
