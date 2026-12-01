@@ -121,7 +121,7 @@ def run_all():
                 "--context_mode=full",
                 f"--no_graph_token={'True' if token_mode == 'no_graph' else 'False'}",
                 "--num_workers=0",
-                "--num_gpus=1",
+                "--num_gpus=2",
                 "--batch_size=1",
                 "--use_wandb=False",
                 "--seed=0",

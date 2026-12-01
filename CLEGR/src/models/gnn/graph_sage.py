@@ -43,9 +43,10 @@ class SAGEConv(SAGEConv):
 
     def forward(self, x, edge_index, edge_attr=None, size=None):
 
-        edge_aware = any(
+        """edge_aware = any(
             getattr(conv, "lin_edge", None) is not None for conv in self.convs
-        )
+        )"""
+        edge_aware = self.lin_edge is not None
         if edge_aware:
             if edge_attr is None:
                 raise ValueError(
