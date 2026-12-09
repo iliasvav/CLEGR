@@ -31,9 +31,22 @@ def as_bool(value):
 
 
 def parse_question(question):
-    match = re.fullmatch(r'\s*Are\s+(.+?)\s+and\s+(.+?)\s+on\s+the\s+same\s+line\s*\?\s*', str(question), flags=re.I | re.S)
+    pattern = (
+        r"^\s*Are\s+(.+?)\s+and\s+(.+?)"
+        r"\s+on\s+the\s+same\s+line\s*\?"
+    )
+
+    match = re.match(
+        pattern,
+        str(question),
+        flags=re.IGNORECASE
+    )
+
     if match is None:
-        raise ValueError(f'Could not parse SSLT question: {question!r}')
+        raise ValueError(
+            f"Could not parse SSLT question: {question!r}"
+        )
+
     return match.group(1).strip(), match.group(2).strip()
 
 
