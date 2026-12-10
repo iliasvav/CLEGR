@@ -38,9 +38,11 @@ def get_pc(
     os.makedirs(os.path.dirname(cache_path), exist_ok=True)
 
     #phi1.5 sometimes lacks pad_token_id so use eos_token_id as pad_token_id in that case
-    config = AutoConfig.from_pretrained(llm_name)
-    if not hasattr(config, 'pad_token_id') or config.pad_token_id is None:
-        config.pad_token_id = config.eos_token_id
+    if llm_str != "Qwen3.5-2B":
+        config = AutoConfig.from_pretrained(llm_name)
+        if not hasattr(config, 'pad_token_id') or config.pad_token_id is None:
+            config.pad_token_id = config.eos_token_id
+
     if llm_str == "Qwen3.5-2B":
         # Loading text-only avoids allocating the vision tower merely to
         # compute principal components of token embeddings. Requires the
