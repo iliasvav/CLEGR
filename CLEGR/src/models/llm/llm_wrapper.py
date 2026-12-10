@@ -40,9 +40,10 @@ class LLM(torch.nn.Module):
 
         from transformers import AutoModelForCausalLM, AutoTokenizer, AutoConfig, BitsAndBytesConfig
         kwargs = dict(revision='main',dtype=torch.float32,)
-        config = AutoConfig.from_pretrained(model_name)
-        if not hasattr(config, 'pad_token_id') or config.pad_token_id is None:
-            config.pad_token_id = config.eos_token_id
+        if model_name != "Qwen/Qwen3.5-2B":
+            config = AutoConfig.from_pretrained(model_name)
+            if not hasattr(config, 'pad_token_id') or config.pad_token_id is None:
+                config.pad_token_id = config.eos_token_id
         q_config = BitsAndBytesConfig(
             load_in_4bit=True,
             bnb_4bit_quant_type='nf4',
@@ -50,8 +51,9 @@ class LLM(torch.nn.Module):
             bnb_4bit_compute_dtype=torch.float32,
         )
         kwargs["quantization_config"] = q_config
-        kwargs.pop("config", None)
-        kwargs["config"] = config
+        if model_name != "Qwen/Qwen3.5-2B":
+            kwargs.pop("config", None)
+            kwargs["config"] = config
 
         print(f"4-bit loading enabled for {model_name}")
 
