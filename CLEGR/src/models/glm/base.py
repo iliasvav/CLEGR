@@ -55,7 +55,10 @@ class BaseGLM(torch.nn.Module):
                 "qkv_proj", "out_proj", "Wqkv", "ids_shard"
             ]
             final_targets = [t for t in target_modules if t in valid_attention_candidates]
-            if len(final_targets) == 0:
+            if llm.model_name == "Qwen/Qwen3.5-2B":
+                # Match the proven 4-bit LoRA smoke configuration.
+                final_targets = ["q_proj", "v_proj"]
+            elif len(final_targets) == 0:
                 final_targets = ["q_proj", "v_proj"]  
             print(f"LoRA targets: {final_targets}")
             self.llm_generator = (
@@ -383,6 +386,22 @@ class BaseGLM(torch.nn.Module):
         return torch.cat(generated_tokens, dim=1)
 
     def generate(self, inputs_embeds, attention_mask, max_length, **kwargs):
+        if self.llm.model_name == "Qwen/Qwen3.5-2B":
+            # Delegate hybrid DeltaNet/attention cache management to HF.
+            # Return token IDs to preserve the existing inference contract.
+            eos_ids = sorted(self.GENERATION_EOS_TOKEN_IDS)
+            gen_kwargs = dict(
+                inputs_embeds=inputs_embeds,
+                attention_mask=attention_mask,
+                max_new_tokens=max_length,
+                use_cache=True,
+                do_sample=False,
+                pad_token_id=self.llm.tokenizer.pad_token_id,
+            )
+            if eos_ids:
+                gen_kwargs["eos_token_id"] = eos_ids
+            result = self.llm_generator.generate(**gen_kwargs)
+            return result.sequences if hasattr(result, "sequences") else result
         # if "llama" in self.llm.model_name.lower():
         #     return self.llm_generator.generate(
         #         inputs_embeds=inputs_embeds,

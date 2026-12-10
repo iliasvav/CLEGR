@@ -55,10 +55,27 @@ class LLM(torch.nn.Module):
 
         print(f"4-bit loading enabled for {model_name}")
 
-        self.llm = AutoModelForCausalLM.from_pretrained(
-            model_name,
-            **kwargs,
-        )
+        # Qwen3.5 uses a multimodal conditional-generation wrapper around
+        # the text backbone. Use the same class validated by the Kaggle
+        # preflight, without changing any existing LLM loading path.
+        self.is_qwen35 = model_name == "Qwen/Qwen3.5-2B"
+        if self.is_qwen35:
+            from transformers import Qwen3_5ForConditionalGeneration
+            qwen_kwargs = dict(kwargs)
+            qwen_kwargs["dtype"] = torch.float16  # T4-compatible computation
+            qwen_kwargs["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_compute_dtype=torch.float16,
+            )
+            self.llm = Qwen3_5ForConditionalGeneration.from_pretrained(
+                model_name, **qwen_kwargs
+            )
+        else:
+            self.llm = AutoModelForCausalLM.from_pretrained(
+                model_name,
+                **kwargs,
+            )
         print("LM head dtype:", self.llm.lm_head.weight.dtype)
         print("Embedding dtype:", self.llm.get_input_embeddings().weight.dtype)
 
@@ -110,7 +127,12 @@ class LLM(torch.nn.Module):
             self.tokenizer.eos_token_id,
         )
         #self.llm = AutoModelForCausalLM.from_pretrained(model_name, **kwargs)
-        self.word_embedding = self.llm.model.get_input_embeddings()
+        # The public embedding accessor works for both model classes.
+        # Preserve the old internal accessor for other LLMs.
+        if self.is_qwen35:
+            self.word_embedding = self.llm.get_input_embeddings()
+        else:
+            self.word_embedding = self.llm.model.get_input_embeddings()
 
         self.device = self.llm.device
         #self.autocast_context = torch.amp.autocast(device_type="cuda", dtype=dtype)

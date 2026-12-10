@@ -149,6 +149,24 @@ class TEA_GLM(BaseGLM):
 
         return outputs.loss"""
 
+        if self.llm.model_name == "Qwen/Qwen3.5-2B":
+            # The original optimization below assumes Qwen2.5-style
+            # base_model.model(...).last_hidden_state + lm_head internals.
+            # Qwen3.5's multimodal wrapper exposes a different hierarchy.
+            # Use its public causal loss API, including its label shift.
+            with self.llm.autocast_context:
+                qwen_outputs = self.llm_generator(
+                    inputs_embeds=inputs_embeds,
+                    attention_mask=attention_mask,
+                    labels=label_input_ids,
+                    use_cache=False,
+                    return_dict=True,
+                )
+            qwen_loss = qwen_outputs.loss
+            if qwen_loss is None or not torch.isfinite(qwen_loss).all():
+                raise RuntimeError("Non-finite Qwen3.5 training loss")
+            return qwen_loss
+
         answer_lengths = (label_input_ids != -100).sum(dim=1)
         max_answer_len = int(answer_lengths.max().item())
         assert max_answer_len > 0, "No supervised answer tokens found."

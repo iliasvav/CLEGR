@@ -13,6 +13,9 @@ llm_to_ncomp = {
     "phi-4": 1000,
     "Qwen2.5-3B-Instruct": 1000,
     "Qwen2.5-1.5B-Instruct": 512,
+    # Keep 512 principal components (as for Qwen2.5-1.5B) to isolate
+    # the effect of replacing the LLM in the GNN pretraining objective.
+    "Qwen3.5-2B": 512,
 }
 
 def get_pc(
@@ -38,11 +41,20 @@ def get_pc(
     config = AutoConfig.from_pretrained(llm_name)
     if not hasattr(config, 'pad_token_id') or config.pad_token_id is None:
         config.pad_token_id = config.eos_token_id
-    llm = AutoModelForCausalLM.from_pretrained(
-        llm_name, 
-        config=config, 
-        device_map="cpu"
-    )
+    if llm_str == "Qwen3.5-2B":
+        # Loading text-only avoids allocating the vision tower merely to
+        # compute principal components of token embeddings. Requires the
+        # modern transformers version used in the Qwen3.5 smoke test.
+        from transformers import Qwen3_5ForCausalLM
+        llm = Qwen3_5ForCausalLM.from_pretrained(
+            llm_name, device_map="cpu", dtype=torch.float16
+        )
+    else:
+        llm = AutoModelForCausalLM.from_pretrained(
+            llm_name,
+            config=config,
+            device_map="cpu"
+        )
 
     #llm = AutoModelForCausalLM.from_pretrained(llm_name, device_map="cpu")
 

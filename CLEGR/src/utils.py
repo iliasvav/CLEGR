@@ -171,7 +171,11 @@ def initialize_model(lr: float, graph_data=None, use_lora=False) -> pl.Lightning
 
     glm_kwargs = dict(
         llm=llm,
-        projector_out_channels=llm.llm.config.hidden_size,
+        projector_out_channels=(
+            llm.word_embedding.embedding_dim
+            if FLAGS.llm_model_name == "qwen3.5-2b"
+            else llm.llm.config.hidden_size
+        ),
         n_gnn_toks=FLAGS.n_gnn_toks,
         pretrain_path=f"{FLAGS.save_dir}/{FLAGS.method}/pretrain_{FLAGS.dataset}_seed_{FLAGS.seed}_{FLAGS.llm_model_name}",
         use_lora=use_lora,
