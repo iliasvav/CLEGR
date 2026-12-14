@@ -126,13 +126,6 @@ class TEA_GLM(BaseGLM):
         # convert context to text from dict
         con = self.get_context(data)
 
-        # Handle questions without node features:
-        # batch_unique = data.batch.unique()
-        # batch_size = len(data.question)
-        # if len(batch_unique) < batch_size:
-        #     xs = [xs[i] if i in batch_unique else None for i in range(batch_size)]
-
-        # print(xs.shape)
         (
             inputs_embeds,
             attention_mask,
@@ -168,19 +161,6 @@ class TEA_GLM(BaseGLM):
                     raise RuntimeError("Non-finite Qwen3.5 training loss")
 
                 return qwen_loss
-            
-            """with self.llm.autocast_context:
-                qwen_outputs = self.llm_generator(
-                    inputs_embeds=inputs_embeds,
-                    attention_mask=attention_mask,
-                    labels=label_input_ids,
-                    use_cache=False,
-                    return_dict=True,
-                )
-            qwen_loss = qwen_outputs.loss
-            if qwen_loss is None or not torch.isfinite(qwen_loss).all():
-                raise RuntimeError("Non-finite Qwen3.5 training loss")
-            return qwen_loss"""
 
         answer_lengths = (label_input_ids != -100).sum(dim=1)
         max_answer_len = int(answer_lengths.max().item())
@@ -248,9 +228,6 @@ class TEA_GLM(BaseGLM):
 
             x = self.projector(x)
 
-
-
-
             if isinstance(node_id, list):
                 x = x.view(1, -1, x.shape[-1])
             xs = [hi.squeeze(0) for hi in x.split(1, dim=0)]
@@ -275,8 +252,6 @@ class TEA_GLM(BaseGLM):
                 return_dict_in_generate=True,
             )
         return self.llm.tokenizer.batch_decode(outputs, skip_special_tokens=True)
-
-
 
 class NumericalDebugger:
     """Check module outputs and incoming gradients for NaN/Inf."""
@@ -448,15 +423,6 @@ class TEA_GLM_LightningModule(pl.LightningModule):
             self.numerical_debugger.remove()
             self.numerical_debugger = None
 
-
-    """def on_after_backward(self):
-        for name, param in self.model.named_parameters():
-            if param.requires_grad and param.grad is not None:
-                if not torch.isfinite(param.grad).all():
-                    raise RuntimeError(
-                        f"Non-finite gradient in {name}"
-                    )"""
-
     def on_train_batch_start(self, batch, batch_idx):
         for name, param in self.model.named_parameters():
             if param.requires_grad:
@@ -491,9 +457,6 @@ class TEA_GLM_LightningModule(pl.LightningModule):
                 "monitor": "val_loss",  # for ReduceLROnPlateau (not used here)
             },
         }
-
-    """def state_dict(self):
-        return {k: v for k, v in super().state_dict().items() if "projector" in k}"""
 
     def state_dict(self, *args, **kwargs):
         sd = super().state_dict(*args, **kwargs)
