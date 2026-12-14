@@ -10,7 +10,6 @@ from torch.utils.data import Subset
 
 
 # Import project modules
-from src.data import get_dataset
 from src.data.base import BaseDataset
 from src.data.evaluators.evaluator import DatasetEvaluator
 from src.models.glm.base import BaseGLM

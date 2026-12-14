@@ -133,34 +133,33 @@ class TEA_GLM(BaseGLM):
         ) = self.llm._get_embeds(data.question, con, xs, data.label)
 
         if self.llm.model_name == "Qwen/Qwen3.5-2B":
-            if self.llm.model_name == "Qwen/Qwen3.5-2B":
-                import torch.nn.functional as F
+            import torch.nn.functional as F
 
-                answer_lengths = (label_input_ids != -100).sum(dim=1)
-                max_answer_len = int(answer_lengths.max().item())
-                assert max_answer_len > 0, "No supervised answer tokens."
-                with self.llm.autocast_context:
-                    qwen_outputs = self.llm_generator(
-                        inputs_embeds=inputs_embeds,
-                        attention_mask=attention_mask,
-                        use_cache=False,
-                        return_dict=True,
-                        logits_to_keep=max_answer_len + 1,
-                    )
-                    answer_logits = qwen_outputs.logits[:, :-1, :]
-                    answer_targets = label_input_ids[:, -max_answer_len:]
-                    qwen_loss = F.cross_entropy(
-                        answer_logits.float().reshape(
-                            -1, answer_logits.size(-1)
-                        ),
-                        answer_targets.reshape(-1),
-                        ignore_index=-100,
-                    )
+            answer_lengths = (label_input_ids != -100).sum(dim=1)
+            max_answer_len = int(answer_lengths.max().item())
+            assert max_answer_len > 0, "No supervised answer tokens."
+            with self.llm.autocast_context:
+                qwen_outputs = self.llm_generator(
+                    inputs_embeds=inputs_embeds,
+                    attention_mask=attention_mask,
+                    use_cache=False,
+                    return_dict=True,
+                    logits_to_keep=max_answer_len + 1,
+                )
+                answer_logits = qwen_outputs.logits[:, :-1, :]
+                answer_targets = label_input_ids[:, -max_answer_len:]
+                qwen_loss = F.cross_entropy(
+                    answer_logits.float().reshape(
+                        -1, answer_logits.size(-1)
+                    ),
+                    answer_targets.reshape(-1),
+                    ignore_index=-100,
+                )
 
-                if not torch.isfinite(qwen_loss):
-                    raise RuntimeError("Non-finite Qwen3.5 training loss")
+            if not torch.isfinite(qwen_loss):
+                raise RuntimeError("Non-finite Qwen3.5 training loss")
 
-                return qwen_loss
+            return qwen_loss
 
         answer_lengths = (label_input_ids != -100).sum(dim=1)
         max_answer_len = int(answer_lengths.max().item())
