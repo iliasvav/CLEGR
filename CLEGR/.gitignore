@@ -1,0 +1,43 @@
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Virtual environments
+.venv/
+venv/
+
+# Credentials
+.env
+.env.*
+!.env.example
+kaggle.json
+.kaggle/
+
+# Notebook generated files
+.ipynb_checkpoints/
+
+# Local datasets and checkpoints
+/datasets/
+/models/
+/logs/
+/wandb/
+/lightning_logs/
+/outputs/
+/artifacts/
+/data_pyg/
+
+# Model checkpoints and data artifacts
+*.ckpt
+*.safetensors
+*.pt
+*.pth
